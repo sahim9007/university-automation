@@ -1,0 +1,38 @@
+name: Class reminders
+
+on:
+  schedule:
+    - cron: "2-57/5 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: reminders
+  cancel-in-progress: false
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install ttc-api
+      - name: Write schedule
+        env:
+          SCHEDULE_CSV: ${{ secrets.SCHEDULE_CSV }}
+        run: |
+          if [ -n "$SCHEDULE_CSV" ]; then printf '%s\n' "$SCHEDULE_CSV" > schedule.csv; fi
+      - name: Run reminder script
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          HOME_STOP: ${{ secrets.HOME_STOP }}
+          BACK_STOP: ${{ secrets.BACK_STOP }}
+        run: python3 remind.py
+      - name: Check bus 331
+        if: ${{ !cancelled() }}
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          BACK_STOP: ${{ secrets.BACK_STOP }}
+        run: python3 hill.py
