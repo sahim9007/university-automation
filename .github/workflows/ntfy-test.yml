@@ -1,0 +1,15 @@
+name: ntfy test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send test
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          echo "Topic length: ${#NTFY_TOPIC}"
+          curl -s -d "Direct test from GitHub" "https://ntfy.sh/$NTFY_TOPIC"
