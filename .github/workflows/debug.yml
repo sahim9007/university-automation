@@ -1,0 +1,29 @@
+name: Debug
+
+on:
+  workflow_dispatch:
+
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install ttc-api
+      - name: Write schedule
+        env:
+          SCHEDULE_CSV: ${{ secrets.SCHEDULE_CSV }}
+        run: |
+          if [ -n "$SCHEDULE_CSV" ]; then printf '%s\n' "$SCHEDULE_CSV" > schedule.csv; fi
+      - name: Run and report to phone
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          HOME_STOP: ${{ secrets.HOME_STOP }}
+          BACK_STOP: ${{ secrets.BACK_STOP }}
+        run: |
+          set +e
+          { echo "files:"; ls; echo "---"; python3 -u remind.py; echo "exit code: $?"; } > out.txt 2>&1
+          curl -s -H "Title: remind log" --data-binary @out.txt "https://ntfy.sh/$NTFY_TOPIC"
